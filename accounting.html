@@ -523,8 +523,7 @@ function printOrSmsVoucher(idx, mode) {
   }
   const crRows = (v.customCredits || []).map(c => `<tr><td>${c.title}</td><td>${fmt(c.amount)}</td></tr>`).join("");
   const w = window.open("", "_blank");
-  w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>${v.code}</title><style>body{font-family:Tahoma;padding:15px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #334155;padding:6px;font-size:12px;text-align:right}th{background:#e2e8f0}</style></head><body><h2>فرم تسویه حساب با تکنسین فنی: ${v.technicianName} (سند ${v.code})</h2><table><tr><th>شرح بستانکار / تحویلی</th><th>مبلغ</th></tr><tr><td>چک فیزیکی تحویلی</td><td>${fmt(v.actualCheck)}</td></tr><tr><td>کارتخوان (پوز) تحویلی و شرکت</td><td>${fmt(v.actualPos)}</td></tr><tr><td>سهم تکنسین (دستمزد)</td><td>${fmt(v.actualWage)}</td></tr>${crRows}<tr style="background:#e0f2fe"><td><b>جمع کل موارد تحویلی و کسورات</b></td><td><b>${fmt(v.totalDelivered || 0)}</b></td></tr><tr style="background:#fef9c3"><td><b>جمع داخل اپ (چک: ${fmt(v.appClaimCheck)} | پوز: ${fmt(v.appClaimPos)} | نقد: ${fmt(v.appClaimCash)})</b></td><td><b>${fmt(v.totalBill)}</b></td></tr><tr style="background:#fde047;font-size:14px"><td><b>مانده بدهی تکنسین</b></td><td><b>${fmt(v.finalCashPayable)}</b></td></tr></table><button onclick="window.print()">🖨️ چاپ</button><script src="audit-archive.js"></script>
-</body></html>`);
+  w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>${v.code}</title><style>body{font-family:Tahoma;padding:15px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #334155;padding:6px;font-size:12px;text-align:right}th{background:#e2e8f0}</style></head><body><h2>فرم تسویه حساب با تکنسین فنی: ${v.technicianName} (سند ${v.code})</h2><table><tr><th>شرح بستانکار / تحویلی</th><th>مبلغ</th></tr><tr><td>چک فیزیکی تحویلی</td><td>${fmt(v.actualCheck)}</td></tr><tr><td>کارتخوان (پوز) تحویلی و شرکت</td><td>${fmt(v.actualPos)}</td></tr><tr><td>سهم تکنسین (دستمزد)</td><td>${fmt(v.actualWage)}</td></tr>${crRows}<tr style="background:#e0f2fe"><td><b>جمع کل موارد تحویلی و کسورات</b></td><td><b>${fmt(v.totalDelivered || 0)}</b></td></tr><tr style="background:#fef9c3"><td><b>جمع داخل اپ (چک: ${fmt(v.appClaimCheck)} | پوز: ${fmt(v.appClaimPos)} | نقد: ${fmt(v.appClaimCash)})</b></td><td><b>${fmt(v.totalBill)}</b></td></tr><tr style="background:#fde047;font-size:14px"><td><b>مانده بدهی تکنسین</b></td><td><b>${fmt(v.finalCashPayable)}</b></td></tr></table><button onclick="window.print()">🖨️ چاپ</button></body></html>`);
   w.document.close();
 }
 async function addAccountingTx() {
@@ -650,5 +649,6 @@ renderReportAccordions = function() {
 })();
   
 </script>
+<script src="audit-archive.js"></script>
 </body>
 </html>
