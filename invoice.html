@@ -77,7 +77,7 @@ table.items td.m{text-align:center;white-space:nowrap}
 <script>
 (function () {
   "use strict";
-  var API = "https://samiwater-backend.onrender.com/api";
+  var API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
   var $ = function (id) { return document.getElementById(id); };
 
   function h(tag, cls, text) {

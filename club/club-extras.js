@@ -23,7 +23,7 @@ window._renderClubExtras = function() {
   let box = document.getElementById("clubExtrasBox");
   if (!box) { box = document.createElement("div"); box.id = "clubExtrasBox"; app.prepend(box); }
   const doneReqs = (d.requests || []).filter(r => (r.status === "done" || r.status === "completed") && r.id).slice(0, 6);
-  const storeUrl = d.storeUrl || "https://samewater.store";
+  const storeUrl = d.storeUrl || "https://samiwater.store";
   const revRows = doneReqs.map(r => {
     const rv = r.review;
     const act = rv

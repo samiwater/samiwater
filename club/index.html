@@ -68,7 +68,7 @@ details>summary::-webkit-details-marker{display:none}
 <script>
 (function () {
   "use strict";
-  const API = "https://samiwater-backend.onrender.com/api";
+  const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
   const TK = "sw_club_token", PH = "sw_club_phone", HIDE = "sw_club_inst_hide";
   const $ = id => document.getElementById(id);
   const S = { me: null, phone: "", deferred: null, timer: null };

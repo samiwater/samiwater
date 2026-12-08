@@ -1,4 +1,4 @@
-const API = "https://samiwater-backend.onrender.com/api";
+const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
 const fmt = n => (Number(n) || 0).toLocaleString("fa-IR");
 const T = {
   pdf: "\ud83d\udcc4 \u062f\u0627\u0646\u0644\u0648\u062f / \u0686\u0627\u067e PDF",

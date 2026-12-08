@@ -33,7 +33,7 @@
 </div>
 
 <script>
-    const API_BASE = "https://samiwater-backend.onrender.com/api";
+    const API_BASE = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
     const token = localStorage.getItem("token");
 
     async function loadCustomers() {

@@ -77,7 +77,7 @@
   </div>
 
   <script>
-    const API = "https://samiwater-backend.onrender.com";
+    const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+""):"https://samiwater-backend.onrender.com");
 
     // تابع جابجایی بین تب‌ها بدون خطای 404
     function switchTab(sectionId, btnElement) {

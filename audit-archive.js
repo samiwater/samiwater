@@ -33,7 +33,7 @@ window.openAuditArchiveModal = async function() {
 window.loadAuditArchive = async function(tk) {
   const { aFmt, pMap, sMap } = window._aHelpers, box = document.getElementById("auditArchBody");
   box.innerHTML = "<p>...</p>";
-  const base = typeof API !== "undefined" ? API : "https://samiwater-backend.onrender.com/api";
+  const base = typeof API !== "undefined" ? API : ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
   try {
     const r = await fetch(base + "/requests/settlement-audit/" + encodeURIComponent(tk));
     const d = await r.json();

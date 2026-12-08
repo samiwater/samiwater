@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="SamiTech">
   <script>
 (function () {
-  var HOST = "samiwater-backend.onrender.com", orig = window.fetch;
+  var HOST = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?location.host:"samiwater-backend.onrender.com"), orig = window.fetch;
   if (!orig || window.__swAuthFetch) return;
   window.__swAuthFetch = true;
 
@@ -358,7 +358,7 @@ body{background:var(--bg);color:var(--txt);padding-bottom:75px;min-height:100vh}
 </div>
 
 <script>
-const API = "https://samiwater-backend.onrender.com/api";
+const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
 const $ = id => document.getElementById(id);
 const swtOK = () => SWT.get("token").indexOf("sw1.") === 0 && ["technician", "admin"].includes(SWT.get("role"));
 const toEn = v => String(v || "").trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));

@@ -3,7 +3,7 @@
 <head>
   <script>
 (function () {
-  var HOST = "samiwater-backend.onrender.com", orig = window.fetch;
+  var HOST = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?location.host:"samiwater-backend.onrender.com"), orig = window.fetch;
   if (!orig || window.__swAuthFetch) return;
   window.__swAuthFetch = true;
 
@@ -128,7 +128,7 @@ th{background:#f1f5f9;white-space:nowrap}
 </div>
 <!-- PART 1 END -->
 <script>
-const API = "https://samiwater-backend.onrender.com/api";
+const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
 const $ = id => document.getElementById(id);
 const num = v => Math.round(Number(String(v || 0).replace(/,/g, "")) || 0);
 const fmt = n => num(n).toLocaleString("fa-IR");

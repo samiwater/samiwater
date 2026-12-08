@@ -3,7 +3,7 @@
 <head>
   <script>
 (function () {
-  var HOST = "samiwater-backend.onrender.com", orig = window.fetch;
+  var HOST = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?location.host:"samiwater-backend.onrender.com"), orig = window.fetch;
   if (!orig || window.__swAuthFetch) return;
   window.__swAuthFetch = true;
 
@@ -253,7 +253,7 @@ button.pill{cursor:pointer;font-family:inherit}
   
   
     <script>
-const API = "https://samiwater-backend.onrender.com/api";
+const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
 const $ = id => document.getElementById(id);
 const uName = localStorage.getItem("username") || "مدیر ارشد";
 const uRole = localStorage.getItem("role") || "guest";

@@ -37,7 +37,7 @@ p{font-size:11px;color:#64748b;margin-bottom:16px;line-height:1.7}
   <button id="lBtn" class="btn" onclick="doStaffLogin()">ورود به سامانه 🔐</button>
 </div>
 <script>
-const API = "https://samiwater-backend.onrender.com/api";
+const API = ((/^https?:/i.test(location.protocol)&&!/vercel\.app/i.test(location.hostname))?(location.origin+"/api"):"https://samiwater-backend.onrender.com/api");
 const $ = id => document.getElementById(id);
 const toEn = v => String(v || "").trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 const SESSION_KEYS = ["token", "role", "username", "sw_allowed_tabs"];
