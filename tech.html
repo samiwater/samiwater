@@ -278,7 +278,7 @@ body{background:var(--bg);color:var(--txt);padding-bottom:75px;min-height:100vh}
       <div class="box row-btw" style="background:linear-gradient(135deg,var(--gold),#eab308);color:var(--dark);border:none"><span style="font-size:13px;font-weight:800">قابل پرداخت:</span><b id="sPayable" style="font-size:16px">0 تومان</b></div>
 
       <div id="draftActions" style="display:none;margin-bottom:12px">
-        <button class="btn-main" onclick="finalizeInvoice()">✅ تایید نهایی فاکتور و ثبت پرداخت</button>
+        <button id="btnFinalizeInvoice" class="btn-main" onclick="finalizeInvoice()">✅ تایید نهایی فاکتور و ثبت پرداخت</button>
         <button class="btn-ret" style="background:#f1f5f9;color:#334155;border-color:#cbd5e1" onclick="openBuilder()">✏️ بازگشت به انتخاب کالا</button>
       </div>
 
@@ -317,7 +317,7 @@ body{background:var(--bg);color:var(--txt);padding-bottom:75px;min-height:100vh}
           <input id="inp_tk_note" class="inp" style="margin:0" placeholder="توضیح تکمیلی تیکت (مثلاً قطعه یا فیلتر ضعیف بود خودش نخواست)...">
         </div>
 
-        <button class="btn-main" onclick="submitPayment()">✅ ثبت نهایی پرداخت</button>
+        <button id="btnSubmitPayment" class="btn-main" onclick="submitPayment()">✅ ثبت نهایی پرداخت</button>
       </div>
     </div>
   </div>
@@ -370,18 +370,24 @@ const fmt = n => (Number(n) || 0).toLocaleString("fa-IR") + " تومان";
 function toJ(d) { if (!d) return "---"; try { return new Date(d).toLocaleDateString("fa-IR"); } catch (e) { return "---"; } }
 function toTm(d) { if (!d) return ""; try { return new Date(d).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
 
+const numOr = (v, d) => (v === undefined || v === null || v === "" || Number.isNaN(Number(v))) ? d : Number(v);
 function getEffAmounts(r) {
-  const tFee = Number(r?.travelFee) > 0 ? Number(r.travelFee) : (Number(settings.fixedTravelFee) || 139000);
-  const disc = Number(r?.discountAmount) || 0;
-  let tot = Number(r?.totalAmount) || 0, prof = Number(r?.techProfit) || 0;
-  if (tot <= 0) {
+  const isDone = r?.status === "done" || r?.status === "completed";
+  const defTrv = numOr(settings.fixedTravelFee, 139000);
+  const hasExplicitTrv = r?.travelFee !== undefined && r?.travelFee !== null && r?.travelFee !== "" && !Number.isNaN(Number(r.travelFee));
+  const tFee = hasExplicitTrv && (Number(r.travelFee) > 0 || isDone) ? Number(r.travelFee) : defTrv;
+  const disc = numOr(r?.discountAmount, 0);
+  let tot = numOr(r?.totalAmount, 0), prof = numOr(r?.techProfit, 0);
+  const useStoredTot = tot > 0 || (isDone && r?.totalAmount === 0 && tFee === 0);
+  if (!useStoredTot) {
     tot = tFee; prof = tFee;
     (r?.invoiceItems || []).forEach(it => {
-      const q = Number(it.qty) || 1, p = Number(it.price) || 0, w = Number(it.wage) || 0, cm = Number(it.commPct) || 0;
+      const q = numOr(it.qty, 1), p = numOr(it.price, 0), w = numOr(it.wage, 0), cm = numOr(it.commPct, 0);
       tot += (p * q) + (w * q); prof += Math.round((p * q * cm) / 100) + (w * q);
     });
   }
-  const payable = Number(r?.payableAmount) > 0 ? Number(r.payableAmount) : Math.max(0, tot - disc);
+  const hasStoredPay = isDone && r?.payableAmount !== undefined && r?.payableAmount !== null && r?.payableAmount !== "" && !Number.isNaN(Number(r.payableAmount));
+  const payable = hasStoredPay ? Number(r.payableAmount) : Math.max(0, tot - disc);
   return { tFee, disc, tot, payable, prof };
 }
 
@@ -760,7 +766,8 @@ async function openDraftPreview() {
       items.push({ id: c.id, title: c.title, category: c.category, isGoods: c.isGoods, price: c.price, wage: c.wage || 0, commPct: c.commPct || 0, qty: qtys[c.id] });
     }
   }
-  const tFee = Number(curReq.travelFee) > 0 ? Number(curReq.travelFee) : (Number(settings.fixedTravelFee) || 139000);
+  const defTrv = numOr(settings.fixedTravelFee, 139000);
+  const tFee = (curReq.travelFee !== undefined && curReq.travelFee !== null && curReq.travelFee !== "" && Number(curReq.travelFee) > 0) ? Number(curReq.travelFee) : defTrv;
   const disc = Number(curReq.discountAmount || 0);
   let tot = tFee, prof = tFee;
   items.forEach(it => { tot += (it.price * it.qty) + (it.wage * it.qty); prof += Math.round((it.price * it.qty * (it.commPct || 0)) / 100) + (it.wage * it.qty); });
@@ -827,20 +834,56 @@ function calcRemPay() {
   $("remBar").style.background = rem === 0 ? "#dcfce7" : "#fee2e2"; $("remBar").style.color = rem === 0 ? "#15803d" : "#be123c";
 }
 
+function getStableIdempKey(mapName, reqId, fp, prefix) {
+  window[mapName] = window[mapName] || {};
+  const prev = window[mapName][reqId];
+  if (prev && prev.fp === fp) return prev.key;
+  const key = prefix + "_" + reqId + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  window[mapName][reqId] = { fp, key };
+  return key;
+}
+
 async function finalizeInvoice() {
-  if (!draftCalc) return;
-  if (!confirm("آیا از ثبت نهایی فاکتور به مبلغ «" + fmt(draftCalc.payable) + "» مطمئن هستید؟")) return;
-  const r = await fetch(API + "/requests/" + curReq._id + "/status", {
-    method: "PUT", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "done", technicianName: myName, invoiceItems: draftCalc.items, travelFee: draftCalc.tFee, workReport: draftCalc.summary, paymentMethod: "unpaid", deductStock: true })
-  });
-  const d = await r.json();
-  if (!r.ok) return alert(d.error || "خطا در ثبت فاکتور");
-  curReq = d.request; qtys = {}; await loadData(); openOrder(curReq._id);
-  alert("✅ فاکتور ثبت شد. اکنون روش پرداخت را مشخص کنید.");
+  if (!draftCalc || !curReq || window._finBusy) return;
+  if (!confirm("آیا از ثبت نهایی فاکتور به مبلغ «" + fmt(draftCalc.payable) + "» مطمئن هستید؟\n\nپس از تایید، کالاهای انتخابی از انبار شما کسر شده و وارد مرحله ثبت پرداخت می‌شوید.")) return;
+  const btn = $("btnFinalizeInvoice");
+  const origTxt = btn ? btn.textContent : "";
+  const fp = [curReq._id, draftCalc.payable, draftCalc.tFee, (draftCalc.items || []).map(i => i.id + ":" + i.qty).join(",")].join("|");
+  const idempotencyKey = getStableIdempKey("_finIdempMap", curReq._id, fp, "fin");
+  window._finBusy = true;
+  if (btn) { btn.disabled = true; btn.style.opacity = "0.65"; btn.textContent = "⏳ در حال ثبت نهایی فاکتور..."; }
+  try {
+    const r = await fetch(API + "/requests/" + curReq._id + "/status", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "done", technicianName: myName, invoiceItems: draftCalc.items,
+        travelFee: draftCalc.tFee, workReport: draftCalc.summary,
+        paymentMethod: "unpaid", deductStock: true, idempotencyKey
+      })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      if (window._finIdempMap) delete window._finIdempMap[curReq._id];
+      qtys = {};
+      await loadData();
+      openOrder(curReq._id);
+      alert("ℹ️ این فاکتور قبلاً ثبت نهایی شده بود. صفحه با آخرین وضعیت بروزرسانی شد.");
+      return;
+    }
+    if (!r.ok || !d.request) return alert(d.error || "خطا در ثبت فاکتور. لطفاً دوباره تلاش کنید.");
+    if (window._finIdempMap) delete window._finIdempMap[curReq._id];
+    curReq = d.request; qtys = {}; await loadData(); openOrder(curReq._id);
+    alert("✅ فاکتور ثبت شد. اکنون روش پرداخت را مشخص کنید.");
+  } catch (e) {
+    alert("⚠️ خطا در ارتباط با سرور (اینترنت ضعیف یا قطع شده است).\nلطفاً اینترنت خود را بررسی کرده و دوباره تلاش کنید؛ نگران نباشید، انبار شما دوبار کسر نمی‌شود.");
+  } finally {
+    window._finBusy = false;
+    if (btn) { btn.disabled = false; btn.style.opacity = "1"; btn.textContent = origTxt || "✅ تایید نهایی فاکتور و ثبت پرداخت"; }
+  }
 }
 
 async function submitPayment() {
+  if (!curReq || window._payBusy) return;
   const eff = getEffAmounts(curReq);
   const pos = Number($("inp_pos").value) || 0, cash = Number($("inp_cash").value) || 0, check = Number($("inp_check").value) || 0;
   const rem = eff.payable - (pos + cash + check);
@@ -853,16 +896,46 @@ async function submitPayment() {
   const tagStr = selTkTags.join(" | "), tkNote = ($("inp_tk_note")?.value || "").trim();
   const fullTicket = (tagStr || tkNote) ? ((tagStr ? "[" + tagStr + "] " : "") + tkNote) : (curReq.customerTicket || "");
 
-  const r = await fetch(API + "/requests/" + curReq._id + "/status", {
-    method: "PUT", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      status: "done", invoiceItems: curReq.invoiceItems || [], travelFee: eff.tFee,
-      paymentMethod: pMethod, customerTicket: fullTicket,
-      paymentBreakdown: { pos, cash, check, checkDate, checkNumber, checkBank }
-    })
-  });
-  if (r.ok) {
-    curReq = (await r.json()).request;
+  const sumLines = [];
+  if (pos > 0) sumLines.push("💳 دستگاه پوز: " + fmt(pos));
+  if (cash > 0) sumLines.push("💵 نقدی: " + fmt(cash));
+  if (check > 0) sumLines.push("📝 چک: " + fmt(check) + " (بانک " + checkBank + " - ش: " + checkNumber + " - سررسید: " + checkDate + ")");
+  if (eff.payable === 0 && !sumLines.length) sumLines.push("🎁 تخفیف کامل شرکت (مبلغ پرداختی ۰ تومان)");
+  if (fullTicket) sumLines.push("🎫 تیکت مشتری: " + fullTicket);
+
+  const confMsg = "آیا از ثبت نهایی پرداخت این فاکتور مطمئن هستید؟\n\n" +
+    "💰 جمع قابل پرداخت: " + fmt(eff.payable) + "\n" +
+    sumLines.join("\n") +
+    "\n\nپس از تایید، این پرداخت در حساب دوره شما ثبت می‌شود.";
+  if (!confirm(confMsg)) return;
+
+  const btn = $("btnSubmitPayment");
+  const origTxt = btn ? btn.textContent : "";
+  const fp = [curReq._id, pMethod, pos, cash, check, checkDate, checkNumber, checkBank, fullTicket].join("|");
+  const idempotencyKey = getStableIdempKey("_payIdempMap", curReq._id, fp, "pay");
+  window._payBusy = true;
+  if (btn) { btn.disabled = true; btn.style.opacity = "0.65"; btn.textContent = "⏳ در حال ثبت پرداخت..."; }
+  try {
+    const r = await fetch(API + "/requests/" + curReq._id + "/status", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "done", invoiceItems: curReq.invoiceItems || [], travelFee: eff.tFee,
+        paymentMethod: pMethod, customerTicket: fullTicket,
+        paymentBreakdown: { pos, cash, check, checkDate, checkNumber, checkBank },
+        idempotencyKey
+      })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      if (window._payIdempMap) delete window._payIdempMap[curReq._id];
+      await loadData();
+      openOrder(curReq._id);
+      alert("ℹ️ اطلاعات پرداخت این فاکتور قبلاً ثبت شده بود. صفحه بروزرسانی شد.");
+      return;
+    }
+    if (!r.ok || !d.request) return alert(d.error || "خطا در ثبت پرداخت. لطفاً دوباره تلاش کنید.");
+    if (window._payIdempMap) delete window._payIdempMap[curReq._id];
+    curReq = d.request;
     if (tagStr || tkNote) {
       const tkList = settings.customerTickets || [];
       tkList.unshift({
@@ -878,6 +951,11 @@ async function submitPayment() {
     const idx = allReqs.findIndex(x => x._id === curReq._id); if (idx > -1) allReqs[idx] = curReq;
     calcHeader(); alert("✅ اطلاعات پرداخت با موفقیت ثبت شد.");
     switchMainTab("done"); switchDoneSub("paid");
+  } catch (e) {
+    alert("⚠️ خطا در ارتباط با سرور (اینترنت ضعیف یا قطع شده است).\nلطفاً اینترنت خود را بررسی کرده و دوباره دکمه ثبت پرداخت را بزنید.");
+  } finally {
+    window._payBusy = false;
+    if (btn) { btn.disabled = false; btn.style.opacity = "1"; btn.textContent = origTxt || "✅ ثبت نهایی پرداخت"; }
   }
 }
 
